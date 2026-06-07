@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quick Card Generator</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #1e1e24;
+            color: #fff;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px;
+            margin: 0;
+        }
+
+        h1 { margin-bottom: 5px; color: #ffca3a; }
+        p { margin-top: 0; color: #aaa; }
+
+        .container {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 30px;
+            justify-content: center;
+            align-items: flex-start;
+            margin-top: 20px;
+        }
+
+        /* Controls Panel */
+        .controls {
+            background: #2a2a35;
+            padding: 20px;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+            width: 300px;
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+            font-size: 0.9rem;
+        }
+
+        input[type="text"], input[type="number"], input[type="file"], select {
+            width: 100%;
+            padding: 8px;
+            box-sizing: border-box;
+            border-radius: 6px;
+            border: 1px solid #444;
+            background: #1e1e24;
+            color: white;
+        }
+
+        /* The Card Preview */
+        .card-preview {
+            width: 320px;
+            height: 450px;
+            background: linear-gradient(135deg, #111, #333);
+            border: 10px solid #ffca3a;
+            border-radius: 18px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.5);
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            padding: 15px;
+            box-sizing: border-box;
+            overflow: hidden;
+        }
+
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+
+        .card-name {
+            font-size: 1.4rem;
+            font-weight: bold;
+            color: #fff;
+            text-shadow: 1px 1px 2px #000;
+        }
+
+        .card-value {
+            background: #ffca3a;
+            color: #000;
+            font-weight: bold;
+            padding: 2px 8px;
+            border-radius: 20px;
+            font-size: 1.1rem;
+        }
+
+        .card-image-container {
+            width: 100%;
+            height: 240px;
+            background: #222;
+            border: 3px solid #555;
+            border-radius: 8px;
+            overflow: hidden;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        /* This applies the "Graphic/Comic" look to the uploaded photo */
+        .card-image-container img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            /* Simple graphic filter effect: High contrast & high saturation */
+            filter: contrast(140%) saturate(160%) brightness(95%);
+        }
+
+        .card-description {
+            margin-top: 15px;
+            background: rgba(255, 255, 255, 0.1);
+            padding: 10px;
+            border-radius: 8px;
+            flex-grow: 1;
+            font-size: 0.9rem;
+            font-style: italic;
+            color: #ddd;
+            text-align: center;
+            border-left: 4px solid #ffca3a;
+        }
+
+        button {
+            width: 100%;
+            padding: 12px;
+            background: #ffca3a;
+            border: none;
+            border-radius: 6px;
+            color: #000;
+            font-weight: bold;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: 0.2s;
+            margin-top: 10px;
+        }
+
+        button:hover {
+            background: #ffbd00;
+            transform: translateY(-2px);
+        }
+
+        #downloadCanvas {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+
+    <h1>🃏 Instant Card Generator</h1>
+    
+    <div class="container">
+        <!-- Input Controls -->
+        <div class="controls">
+            <div class="form-group">
+                <label>1. Upload Photo</label>
+                <input type="file" id="imageInput" accept="image/*">
+            </div>
+            <div class="form-group">
+                <label>2. Character Name</label>
+                <input type="text" id="nameInput" value="Cyber Warrior">
+            </div>
+            <div class="form-group">
+                <label>3. Card Value / Power</label>
+                <input type="number" id="valueInput" value="99">
+            </div>
+            <div class="form-group">
+                <label>4. Ability / Description</label>
+                <input type="text" id="descInput" value="Deals massive digital damage. Always bypasses firewalls.">
+            </div>
+            <div class="form-group">
+                <label>5. Card Border Color</label>
+                <select id="colorInput">
+                    <option value="#ffca3a">Gold (Legendary)</option>
+                    <option value="#8ac926">Green (Uncommon)</option>
+                    <option value="#1982c4">Blue (Rare)</option>
+                    <option value="#6a4c93">Purple (Epic)</option>
+                </select>
+            </div>
+            <button id="downloadBtn">Download Card Image</button>
+        </div>
+
+        <!-- Live Preview -->
+        <div class="card-preview" id="cardWidget">
+            <div class="card-header">
+                <span class="card-name" id="cardName">Cyber Warrior</span>
+                <span class="card-value" id="cardValue">99</span>
+            </div>
+            <div class="card-image-container">
+                <img id="cardImg" src="https://via.placeholder.com/300x240?text=Upload+Photo" alt="Character">
+            </div>
+            <div class="card-description" id="cardDesc">
+                Deals massive digital damage. Always bypasses firewalls.
+            </div>
+        </div>
+    </div>
+
+    <!-- Hidden canvas used to compile and download the image -->
+    <canvas id="downloadCanvas" width="640" height="900"></canvas>
+
+    <script>
+        // DOM Elements
+        const imageInput = document.getElementById('imageInput');
+        const nameInput = document.getElementById('nameInput');
+        const valueInput = document.getElementById('valueInput');
+        const descInput = document.getElementById('descInput');
+        const colorInput = document.getElementById('colorInput');
+
+        const cardWidget = document.getElementById('cardWidget');
+        const cardName = document.getElementById('cardName');
+        const cardValue = document.getElementById('cardValue');
+        const cardImg = document.getElementById('cardImg');
+        const cardDesc = document.getElementById('cardDesc');
+        const downloadBtn = document.getElementById('downloadBtn');
+        const canvas = document.getElementById('downloadCanvas');
+
+        // Update Live Preview instantly
+        nameInput.addEventListener('input', () => cardName.innerText = nameInput.value);
+        valueInput.addEventListener('input', () => cardValue.innerText = valueInput.value);
+        descInput.addEventListener('input', () => cardDesc.innerText = descInput.value);
+        
+        colorInput.addEventListener('change', () => {
+            cardWidget.style.borderColor = colorInput.value;
+            document.querySelector('.card-value').style.backgroundColor = colorInput.value;
+            cardDesc.style.borderLeftColor = colorInput.value;
+        });
+
+        // Handle Image Upload
+        imageInput.addEventListener('change', function() {
+            const file = this.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    cardImg.src = e.target.result;
+                }
+                reader.readAsDataURL(file);
+            }
+        });
+
+        // Bake the HTML Card into a downloadable PNG using Canvas
+        downloadBtn.addEventListener('click', () => {
+            const ctx = canvas.getContext('2d');
+            const themeColor = colorInput.value;
+
+            // 1. Background
+            ctx.fillStyle = '#1e1e24';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            // 2. Thick Border
+            ctx.strokeStyle = themeColor;
+            ctx.lineWidth = 20;
+            ctx.strokeRect(10, 10, canvas.width - 20, canvas.height - 20);
+
+            // 3. Draw Image with the "Graphic" Filter applied
+            ctx.save();
+            // Replicating the CSS graphic filter on the canvas
+            ctx.filter = 'contrast(140%) saturate(160%) brightness(95%)';
+            
+            // Draw placeholder or uploaded image
+            ctx.drawImage(cardImg, 40, 100, 560, 450);
+            ctx.restore();
+
+            // Image Frame Border
+            ctx.strokeStyle = '#555555';
+            ctx.lineWidth = 6;
+            ctx.strokeRect(40, 100, 560, 450);
+
+            // 4. Text - Name
+            ctx.fillStyle = '#ffffff';
+            ctx.font = 'bold 40px sans-serif';
+            ctx.fillText(nameInput.value, 40, 70);
+
+            // 5. Text - Value Badge
+            ctx.fillStyle = themeColor;
+            ctx.beginPath();
+            ctx.arc(560, 60, 35, 0, 2 * Math.PI);
+            ctx.fill();
+
+            ctx.fillStyle = '#000000';
+            ctx.font = 'bold 32px sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText(valueInput.value, 560, 70);
+
+            // 6. Description Box
+            ctx.fillStyle = 'rgba(255,255,255,0.1)';
+            ctx.fillRect(40, 590, 560, 260);
+            ctx.fillStyle = themeColor;
+            ctx.fillRect(40, 590, 10, 260); // Accent line
+
+            // Description Text Wrapping
+            ctx.fillStyle = '#dddddd';
+            ctx.font = 'italic 28px sans-serif';
+            ctx.textAlign = 'center';
+            
+            // Simple text wrapping for description
+            const words = descInput.value.split(' ');
+            let line = '';
+            let y = 660;
+            for(let n = 0; n < words.length; n++) {
+                let testLine = line + words[n] + ' ';
+                if (testLine.length > 35 && n > 0) {
+                    ctx.fillText(line, 320, y);
+                    line = words[n] + ' ';
+                    y += 40;
+                } else {
+                    line = testLine;
+                }
+            }
+            ctx.fillText(line, 320, y);
+
+            // 7. Trigger the Download
+            const link = document.createElement('a');
+            link.download = `${nameInput.value.replace(/\s+/g, '_')}_card.png`;
+            link.href = canvas.toDataURL();
+            link.click();
+        });
+    </script>
+</body>
+</html>
